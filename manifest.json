@@ -1,0 +1,2 @@
+{"name": "Gallego Gestión", "short_name": "Gallego", "start_url": "./#hoy", "scope": "./", "display": "standalone", "background_color": "#f6f4ee", "theme_color": "#1f3d2b", "lang": "es",
+ "icons": [{"src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}
