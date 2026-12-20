@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d3a2a">
+<title>Gallego Gestión</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icono.svg"><meta name="theme-color" content="#1f3d2b">
+</head>
+<body>
+<script>
+/* Si la app no arranca en 12 s, explica qué pasa en vez de dejar la pantalla en blanco (ES5 a propósito) */
+(function(){
+  var errs = []; window.addEventListener('error', function(e){ errs.push((e.message || 'error') + (e.lineno ? ' (línea ' + e.lineno + ')' : '')); });
+  var m = navigator.userAgent.match(/Chrome\/(\d+)/); var ver = m ? +m[1] : 0;
+  function vista(id){ var el = document.getElementById(id); return el && el.className.indexOf('hide') < 0; }
+  setTimeout(function(){
+    if (vista('login') || vista('espera') || vista('app')) return;
+    var viejo = ver && ver < 90;
+    var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#f6f3ea;z-index:99999;padding:28px 22px;font-family:sans-serif;color:#1d3a2a;overflow:auto';
+    d.innerHTML = '<h2 style="margin-top:0">La app no ha podido arrancar</h2>' +
+      (viejo ? '<p style="font-size:18px">Tu móvil tiene que <b>actualizar dos aplicaciones de Google</b> (es gratis y tarda 1 minuto):</p>' +
+        '<p><a href="market://details?id=com.google.android.webview" style="display:block;background:#1d3a2a;color:#fff;padding:16px;border-radius:12px;text-align:center;text-decoration:none;font-size:18px;margin:10px 0">1. Actualizar «Android System WebView»</a>' +
+        '<a href="market://details?id=com.android.chrome" style="display:block;background:#1d3a2a;color:#fff;padding:16px;border-radius:12px;text-align:center;text-decoration:none;font-size:18px;margin:10px 0">2. Actualizar «Google Chrome»</a></p><p>Cuando termines, cierra la app del todo y vuelve a abrirla.</p>'
+      : '<p style="font-size:18px">Comprueba que tienes <b>internet</b> (wifi o datos) y pulsa «Reintentar».</p>') +
+      '<button onclick="location.reload()" style="width:100%;padding:16px;border-radius:12px;border:2px solid #1d3a2a;background:#fff;font-size:18px;margin:8px 0">🔄 Reintentar</button>' +
+      '<a href="tel:624403633" style="display:block;text-align:center;font-size:17px;margin:14px 0">📞 Llamar a la oficina: 624 403 633</a>' +
+      '<p style="font-size:12px;color:#777">Datos para la oficina: Chrome ' + (ver || '?') + ' · ' + (errs.join(' · ') || 'sin errores') + '</p>';
+    document.body.appendChild(d);
+  }, 12000);
+})();
+</script>
+<div id="login" class="login hide">
+  <div class="logo"><span>GALLEGO</span><small>LIMPIEZAS PREMIUM</small></div>
+  <form id="fLogin">
+    <label>Usuario, teléfono o email<input id="lUser" autocomplete="username" required></label>
+    <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <button class="btn pri big">Entrar</button>
+    <p id="lMsg" class="msg"></p>
+    <button type="button" id="lReg" class="link">Primera vez: crear mi cuenta</button>
+  </form>
+</div>
+
+<div id="espera" class="login hide">
+  <div class="logo"><span>GALLEGO</span><small>LIMPIEZAS PREMIUM</small></div>
+  <p class="center">Tu cuenta está creada.<br>Falta que la oficina te dé acceso.</p>
+  <button class="btn" data-a="recargar">Comprobar otra vez</button>
+  <button class="link" data-a="salir">Cerrar sesión</button>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <div class="brand">GALLEGO <small>gestión</small></div>
+    <button class="ico" data-a="salir" title="Cerrar sesión">Salir</button>
+  </header>
+  <nav id="nav"></nav>
+  <main>
+    <div id="bar" class="bar"></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="modal" class="modal hide"><div class="sheet"><div id="mBody"></div></div></div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+// Datos de conexión a Supabase (la clave "anon" es pública; NUNCA poner la service_role)
+window.CONFIG = {
+  SUPABASE_URL: "https://axzojhusfzcluejamzba.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF4em9qaHVzZnpjbHVlamFtemJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxOTIwMjIsImV4cCI6MjExMjc2ODAyMn0.7DT7ejN5OizetGRh1W8U5SWUViMFp6YGSpGMZCdb5uA",
+  DOMINIO_USUARIOS: "gallegopremium.app" // usuarios sin @ se convierten en usuario@este-dominio
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+/* Carga la última versión publicada; si no hay internet, usa la guardada o la que viene dentro */
+(function(){
+  var C = window.CONFIG;
+  function run(js, css){ if (css) { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); } var s = document.createElement('script'); s.textContent = js; document.body.appendChild(s); }
+  function local(){
+    var c = null; try { c = JSON.parse(localStorage.getItem('gg_codigo') || 'null'); } catch (e) {}
+    if (c && c.js) { window.GG_VERSION = c.v; return run(c.js, c.css); }
+    var emb = document.getElementById('gg_local'); if (emb) return run(emb.textContent, '');
+    var s = document.createElement('script'); s.src = 'app.js'; document.body.appendChild(s);
+  }
+  async function abrir(b64){ var bin = Uint8Array.from(atob(b64), function(c){ return c.charCodeAt(0); }); var txt = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); return JSON.parse(txt); }
+  if (!window.fetch || !window.DecompressionStream) return local();
+  var ctl = new AbortController(); var t = setTimeout(function(){ ctl.abort(); }, 7000);
+  fetch(C.SUPABASE_URL + '/rest/v1/app_codigo?select=v,gz&order=v.desc&limit=1', {headers: {apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY}, signal: ctl.signal, cache: 'no-store'})
+    .then(function(r){ clearTimeout(t); if (!r.ok) throw 0; return r.json(); })
+    .then(async function(a){ if (!a.length) throw 0; var c = await abrir(a[0].gz); c.v = a[0].v; try { localStorage.setItem('gg_codigo', JSON.stringify(c)); } catch (e) {} window.GG_VERSION = c.v; run(c.js, c.css); })
+    .catch(local);
+})();
+</script>
+</body>
+</html>
